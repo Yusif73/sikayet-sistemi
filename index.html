@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Belediye Şikayet Sistemi</title>
+
+<style>
+body { font-family: Arial; padding:20px; }
+input, select, textarea { display:block; margin:8px 0; padding:8px; width:300px; }
+button { padding:8px; margin:5px 0; cursor:pointer; }
+table { margin-top:20px; border-collapse: collapse; width:100%; }
+th, td { border:1px solid #ccc; padding:10px; text-align:left; }
+.kart { padding:10px; background:#f0f0f0; margin:5px 0; display:inline-block; }
+</style>
+
+</head>
+<body>
+
+<h2>📌 Şikayet Ekle (Vatandaş / Personel)</h2>
+
+<input id="ad" placeholder="Ad Soyad *">
+<input id="tel" placeholder="Telefon *">
+
+<select id="birim">
+  <option value="">Birim seç</option>
+  <option>Temizlik</option>
+  <option>Fen İşleri</option>
+  <option>Su</option>
+  <option>Zabıta</option>
+</select>
+
+<textarea id="aciklama" placeholder="Açıklama"></textarea>
+
+<button onclick="ekle()">Ekle</button>
+
+<hr>
+
+<h2>📊 Rapor</h2>
+<div id="rapor"></div>
+
+<hr>
+
+<h2>🔍 Filtre (Birim)</h2>
+<select id="filtre">
+  <option value="">Hepsi</option>
+  <option>Temizlik</option>
+  <option>Fen İşleri</option>
+  <option>Su</option>
+  <option>Zabıta</option>
+</select>
+
+<button onclick="filtrele()">Filtrele</button>
+<button onclick="goster()">Tümünü Göster</button>
+
+<hr>
+
+<h2>📋 Şikayetler</h2>
+
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Ad</th>
+<th>Tel</th>
+<th>Birim</th>
+<th>Açıklama</th>
+<th>Durum</th>
+<th>İşlem</th>
+</tr>
+</thead>
+
+<tbody id="liste"></tbody>
+</table>
+
+<script>
+
+let sikayetler = JSON.parse(localStorage.getItem("sikayetler")) || [];
+
+function kaydet(){
+  localStorage.setItem("sikayetler", JSON.stringify(sikayetler));
+}
+
+function ekle(){
+
+  let ad = document.getElementById("ad").value;
+  let tel = document.getElementById("tel").value;
+  let birim = document.getElementById("birim").value;
+
+  if(ad=="" || tel==""){
+    alert("Ad Soyad ve Telefon zorunlu!");
+    return;
+  }
+
+  let yeni = {
+    id: Date.now(),
+    ad,
+    tel,
+    birim,
+    aciklama: document.getElementById("aciklama").value,
+    durum:"Bekliyor"
+  };
+
+  sikayetler.push(yeni);
+  kaydet();
+  goster();
+}
+
+function goster(liste = sikayetler){
+
+  let html="";
+
+  liste.forEach(s=>{
+    html+=`
+    <tr>
+      <td>${s.id}</td>
+      <td>${s.ad}</td>
+      <td>${s.tel}</td>
+      <td>${s.birim}</td>
+      <td>${s.aciklama}</td>
+      <td>${s.durum}</td>
+      <td>
+        <button onclick="guncelle(${s.id})">Durum</button>
+        <button onclick="sil(${s.id})">Sil</button>
+      </td>
+    </tr>
+    `;
+  });
+
+  document.getElementById("liste").innerHTML = html;
+  raporla();
+}
+
+function guncelle(id){
+  let s = sikayetler.find(x=>x.id===id);
+
+  if(s.durum==="Bekliyor") s.durum="İşlemde";
+  else if(s.durum==="İşlemde") s.durum="Çözüldü";
+
+  kaydet();
+  goster();
+}
+
+function sil(id){
+  sikayetler = sikayetler.filter(x=>x.id!==id);
+  kaydet();
+  goster();
+}
+
+function filtrele(){
+  let f = document.getElementById("filtre").value;
+  if(f===""){ goster(); return; }
+
+  let sonuc = sikayetler.filter(s=>s.birim===f);
+  goster(sonuc);
+}
+
+function raporla(){
+
+  let toplam = sikayetler.length;
+
+  let temizlik = sikayetler.filter(s=>s.birim==="Temizlik").length;
+  let fen = sikayetler.filter(s=>s.birim==="Fen İşleri").length;
+  let su = sikayetler.filter(s=>s.birim==="Su").length;
+  let zabita = sikayetler.filter(s=>s.birim==="Zabıta").length;
+
+  document.getElementById("rapor").innerHTML = `
+    <div class="kart">Toplam: ${toplam}</div>
+    <div class="kart">Temizlik: ${temizlik}</div>
+    <div class="kart">Fen: ${fen}</div>
+    <div class="kart">Su: ${su}</div>
+    <div class="kart">Zabıta: ${zabita}</div>
+  `;
+}
+
+goster();
+
+</script>
+
+</body>
+</html>
